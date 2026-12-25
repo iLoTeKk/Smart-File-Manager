@@ -1,134 +1,132 @@
 # Smart File Manager
 
-A modular, automated command-line file organization and management tool built with Python. Rather than sorting files merely by extension, **Smart File Manager** evaluates rich file attributes—such as filename wildcard globs, browser download origin URLs, file sizes, modification age, and inner text content—and applies customizable actions (`move`, `archive`, `rename`, `remove`) in priority order.
+A production-ready, zero-dependency, rule-based CLI file organization and automation tool built with Python — complete with **safe OS Trash**, **automatic undo journaling**, **SHA-256 duplicate detection**, **dynamic path templates**, **continuous watch mode**, and a **built-in interactive HTML Config Builder**.
 
 ---
 
-## Repository Structure
+## Highlights
 
-As required by the project specifications, the repository is organized into distinct, modular components:
-
-| File / Directory | Purpose & Description |
-| :--- | :--- |
-| **[`cli.py`](cli.py)** | **CLI Entrypoint:** Parses command-line arguments (`--base-dir`, `--config`, `--recursive`, `--dry-run`), triggers JSON schema validation, scans the filesystem, and orchestrates the rule matching and action execution loop. |
-| **[`config.py`](config.py)** | **Validation Engine:** Validates user-provided JSON rules against schema constraints (`validate_json()`). Enforces required keys, allowed actions, valid filter operators, and formats in a fail-fast manner. |
-| **[`matchers.py`](matchers.py)** | **Strategy Matching Engine:** Contains a dispatch table (`MATCHERS`) mapping filter keys to predicates (`extension_filter`, `size_filter`, `age_days_filter`, `name_filter`, `url_filter`, `contains_text_filter`). Extracts origin URLs across platforms (Linux xattr, Windows NTFS ADS, macOS xattr) and performs short-circuit rule evaluation. |
-| **[`action.py`](action.py)** | **Execution & Safety Engine:** Implements filesystem operations (`move_action`, `archive_action`, `remove_action`, `rename_action`). Handles automatic collision avoidance (`_1`, `_2`), archive appending (`mode="a"`), relative destination resolution against `Path.home()`, and non-destructive `--dry-run` simulation. |
-| **[`example.json`](example.json)** | **Sample Ruleset:** An example configuration file showcasing practical rules combining multiple filters, thresholds, and actions. |
-| **[`contributions/`](contributions/)** | **Team Member Reports:** Contains detailed individual contribution markdown files for each project member following the course naming convention. |
+- **Zero External Runtime Dependencies:** Runs on Python 3.10+ using only the standard library.
+- **Visual HTML Config Builder (`--config-builder`):** Build, import, validate, and export `rules.json` visually in any browser—no GUI toolkit required.
+- **Undo & Transaction Journaling (`--undo`):** Every real run records reversible operations (`move`, `rename`, `copy`, `trash`, `symlink`) in an XDG history journal and can be reversed cleanly in LIFO order.
+- **Safe OS Trash (`trash`):** Sends files to the system Trash (FreeDesktop.org XDG Trash with `.trashinfo` on Linux, `~/.Trash` on macOS) instead of irreversible deletion.
+- **Rich Matchers & Boolean Logic:** Match by `extension`, `category`, `mime_type`, `name`, `regex`, `size_mb`, `age_days`, `created_days`, `url`, `contains_text`, `is_empty`, `is_hidden`, `duplicate` (size pre-filtered SHA-256), plus `not` and `any` combinators.
+- **Dynamic Path & Rename Templates:** Organize files using `{category}`, `{mtime_year}`, `{mtime_month}`, `{extension_upper}`, `{date}`, `{datetime}`, `{parent}`, `{sha256_8}`, and more.
+- **Conflict Policies & Rule Chaining:** Configure `on_conflict` (`rename`, `skip`, `overwrite`, `keep_newer`, `keep_larger`), disable rules with `"enabled": false`, and chain rules with `"continue": true`.
+- **Production Safety:** Strict multi-error schema validation, streaming chunked text search (50 MiB & binary file guard), path traversal protection, case-insensitive filesystem rename handling, corrupted archive detection, atomic `.tar.gz` updates, and automatic destination-directory pruning.
 
 ---
 
-## How It Works
+## Installation
 
-Each rule defined in the JSON configuration file consists of:
-1. **Conditions (`when`):** One or more criteria that must all match (logical AND conjunction).
-2. **Action (`action`):** The operation to execute when a file matches the rule.
+```bash
+# Install CLI entry points (`smart-file-manager` and `sfm`)
+pip install -e .
 
-The engine uses a **first-match-wins** priority model: rules are evaluated in the order they appear in the JSON file. Once a matching rule is found for a file, its action is scheduled and remaining rules are skipped.
+# Or run directly without installing
+python3 -m smart_file_manager --help
+python3 cli.py --help
+```
+
+---
+
+## Quick Start
+
+### 1. Generate a Config Visually (HTML Config Builder)
+Launch the bundled interactive Config Builder in your browser:
+```bash
+sfm --config-builder
+```
+Or open [`smart_file_manager/assets/config_builder.html`](smart_file_manager/assets/config_builder.html) directly in any browser. You can pick from presets, import an existing `rules.json`, validate in real time, download your config, and copy the ready-to-run CLI command.
+
+### 2. Or Generate a Starter Config via CLI
+```bash
+sfm --init rules.json
+```
+
+### 3. Preview with Dry-Run, Execute, and Undo if Needed
+```bash
+# Validate schema (great for CI/CD)
+sfm --config rules.json --validate-only
+
+# Preview exact planned operations without touching disk
+sfm --base-dir ~/Downloads --config rules.json --dry-run
+
+# Execute and save a JSON audit report
+sfm --base-dir ~/Downloads --config rules.json --recursive --report run-report.json
+
+# Undo the last run (supports --dry-run!)
+sfm --undo --dry-run
+sfm --undo
+
+# Watch a folder continuously (polls every 10s with 2s settle time)
+sfm --base-dir ~/Downloads --config rules.json --watch 10
+```
+
+---
+
+## Configuration Schema
+
+Top-level keys:
+- `rules` (**required**): Ordered list of rule objects.
+- `defaults` (optional): `{"on_conflict": "rename", "dest_base": "~/Organized"}`.
+- `ignore_extensions` (optional): List of in-progress extensions to skip (default: `[".crdownload", ".part", ".tmp"]`).
 
 ### Supported Matchers (`when`)
 
-- **`extension`:** A single extension or list of extensions (case-insensitive, e.g. `["pdf", "docx"]`).
-- **`name`:** File name match supporting wildcard globs via `fnmatch` (e.g. `Screenshot*`, `IMG_*`).
-- **`size_mb`:** Checks file size in megabytes using comparison operators (e.g. `{"greater_than": 500}` or `{"less_than": 10}`).
-- **`age_days`:** Checks file age in days since last modification (e.g. `{"greater_than": 30}`).
-- **`url`:** Checks the download origin URL extracted from operating system metadata (supports Windows Zone.Identifier, macOS `kMDItemWhereFroms`, and Linux `user.xdg.origin.url`).
-- **`contains_text`:** Inspects file content for specific keyword or text occurrences (case-insensitive).
+| Filter | Accepted Values | Description |
+| :--- | :--- | :--- |
+| `extension` | String or list | Case-insensitive extension match (leading dot optional). |
+| `category` | String or list | High-level category: `images`, `documents`, `spreadsheets`, `presentations`, `videos`, `audio`, `archives`, `code`, `installers`, `ebooks`, `fonts`, `other`. |
+| `mime_type` | String or list | Wildcard MIME match (e.g., `"image/*"`, `"application/pdf"`). |
+| `name` | String or list | Filename wildcard glob via `fnmatch` (e.g., `"Screenshot*"`). |
+| `regex` | String or list | Regular expression matched against filename. |
+| `size_mb` | Number, size string, or range | e.g., `500`, `"500KB"`, `"1.5GB"`, `{"greater_than": 10, "less_than": 500}`. |
+| `age_days` | Number or range | Days since last modification (`mtime`). |
+| `created_days` | Number or range | Days since creation (`birthtime`, falling back to `ctime`). |
+| `url` | String or list | Case-insensitive substring match on OS download origin URL. |
+| `contains_text` | String or list | Case-insensitive streamed text search (skips binary & >50 MiB files). |
+| `is_empty` | Boolean | Match 0-byte files (`true`/`false`). |
+| `is_hidden` | Boolean | Match dotfiles (`true`/`false`). |
+| `duplicate` | Boolean | Match exact SHA-256 content duplicates of earlier non-empty files. |
+| `not` | Condition object | Negates a nested `when` object. |
+| `any` | List of condition objects | Matches if any branch matches (logical OR). |
 
 ### Supported Actions (`action`)
 
-| Action | Description | Required Options |
+| Action | Description | Options |
 | :--- | :--- | :--- |
-| `move` | Moves the file to the target destination folder. | `dest` |
-| `archive` | Appends the file to a shared date-stamped archive (`Archive_<DATE>.zip` or `.tar`), then removes the original. | `dest`, `format` (`"zip"` or `"tar"`) |
-| `rename` | In-place file renaming using dynamic format tokens. | `format` |
-| `remove` | Permanently deletes the file (useful for cleaning up temporary files). | None |
+| `move` | Move file to `dest`. | `dest` (required), `on_conflict` |
+| `copy` | Copy file to `dest` (preserving metadata). | `dest` (required), `on_conflict` |
+| `archive` | Append to `Archive_<DD-Mon-YYYY>.<format>` in `dest` and remove original. | `dest` (required), `format`: `zip` (default), `tar`, `tar.gz` |
+| `rename` | Rename file in-place using dynamic format tokens. | `format` (required), `on_conflict` |
+| `trash` | Safely move file to OS Trash (reversible via `--undo`). | None |
+| `remove` | Permanently delete the file. | None |
+| `symlink` | Create a symbolic link in `dest` pointing to the file. | `dest` (required), `on_conflict` |
 
-#### Dynamic Rename Placeholders
-When using `"action": "rename"`, the `format` string supports dynamic tokens:
-- `{name}`: Original filename stem (without extension).
-- `{date}`: Current date in `YYYY-MM-DD` format.
-- `{extension}`: Original file extension (without dot).
+#### Rule Options
+- `name` / `description`: Optional metadata for logs and JSON reports.
+- `enabled`: `true` (default) or `false` to disable a rule temporarily.
+- `on_conflict`: `rename` (default), `skip`, `overwrite`, `keep_newer`, or `keep_larger`.
+- `continue`: `false` (default) or `true` to keep evaluating subsequent rules after this rule executes.
 
-*Example:* `"{date}_{name}.{extension}"` transforms `invoice.pdf` into `2026-10-14_invoice.pdf`.
-
----
-
-## Usage
-
-Interact with the Smart File Manager using the CLI (`cli.py`).
-
-### CLI Arguments
-
-| Argument | Type | Required | Description |
-| :--- | :---: | :---: | :--- |
-| `--base-dir` | Path | **Yes** | Target directory to scan for files to organize. |
-| `--config` | Path | **Yes** | Path to the JSON configuration file defining the rules. |
-| `--recursive` | Flag | No | Recursively scan subdirectories within `--base-dir`. |
-| `--dry-run` | Flag | No | Simulates actions and outputs planned operations without touching the disk. |
-
-### Commands
-
-**1. Dry-Run Simulation (Recommended before executing):**
-Preview what actions would occur without making any actual changes:
-```bash
-python3 cli.py --base-dir ~/Downloads --config example.json --dry-run
-```
-
-**2. Standard Execution:**
-Process and organize files in the specified directory:
-```bash
-python3 cli.py --base-dir ~/Downloads --config example.json
-```
-
-**3. Recursive Execution:**
-Scan the directory and all nested subfolders:
-```bash
-python3 cli.py --base-dir ~/Downloads --config example.json --recursive
-```
+#### Dynamic Template Tokens (`dest` and `rename.format`)
+`{name}`, `{extension}`, `{extension_upper}`, `{category}`, `{parent}`, `{date}`, `{datetime}`, `{year}`, `{month}`, `{day}`, `{mtime_date}`, `{mtime_year}`, `{mtime_month}`, `{mtime_day}`, `{sha256_8}`.
 
 ---
 
-## Example Configuration (`example.json`)
+## Exit Codes
 
-```json
-{
-  "rules": [
-    {
-      "when": { "url": "example.com", "extension": ["pdf"] },
-      "action": "move",
-      "dest": "Work/Example"
-    },
-    {
-      "when": { "name": "Screenshot*", "age_days": { "greater_than": 30 } },
-      "action": "archive",
-      "dest": "Archive",
-      "format": "zip"
-    },
-    {
-      "when": { "size_mb": { "greater_than": 500 } },
-      "action": "move",
-      "dest": "Large"
-    },
-    {
-      "when": { "extension": ["tmp", "part"] },
-      "action": "remove"
-    },
-    {
-      "when": { "name": "IMG_*" },
-      "action": "rename",
-      "format": "{date}_{name}.{extension}"
-    }
-  ]
-}
-```
+| Code | Meaning |
+| :---: | :--- |
+| `0` | Success (all actions succeeded, skipped, or simulated in dry-run). |
+| `1` | Runtime error (missing directory, failed action, or undo/IO failure). |
+| `2` | Configuration schema validation error or invalid CLI arguments. |
 
 ---
 
-## Safety & Robustness Features
+## Testing
 
-- **Zero Data Loss on Collision:** When moving or renaming, if a file already exists at the destination, the system automatically appends an incrementing counter (`file_1.ext`, `file_2.ext`) instead of overwriting data.
-- **Fail-Fast Schema Guard:** If the JSON configuration file contains syntax errors, missing keys, or unsupported values, execution stops immediately with a descriptive error message before any filesystem scanning occurs.
-- **Safe Path Resolution:** Relative destination paths are safely resolved relative to the user's home directory (`Path.home()`), preventing unintended modifications in the current terminal directory.
-- **In-Place Archives:** The archive engine streams files directly into existing archives using append mode (`mode="a"`), avoiding unnecessary intermediate temporary directories.
+```bash
+python3 -m unittest discover -s tests -v
+```

@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart File Manager — Config Studio</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #111113;
+      --surface-elevated: #18181b;
+      --surface-hover: #202024;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.14);
+      --accent-hover: #818cf8;
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.12);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --warn: #f59e0b;
+      --code-bg: #0c0c0e;
+      --syn-key: #93c5fd;
+      --syn-str: #86efac;
+      --syn-num: #fcd34d;
+      --syn-bool: #c4b5fd;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.25);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    [data-theme="light"] {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --surface-elevated: #f4f4f5;
+      --surface-hover: #ececef;
+      --border: rgba(0, 0, 0, 0.08);
+      --border-strong: rgba(0, 0, 0, 0.16);
+      --text: #09090b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --accent-hover: #4338ca;
+      --success: #16a34a;
+      --success-soft: rgba(22, 163, 74, 0.1);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --code-bg: #111113;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Navigation */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 58px;
+      padding: 0 24px;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.35);
+    }
+    .version-pill {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Controls */
+    button, select, input[type="text"], input[type="number"], textarea {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 11px;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    input[type="text"]:hover, input[type="number"]:hover, select:hover {
+      border-color: var(--border-strong);
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    button {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-weight: 500;
+      font-size: 13px;
+      background: transparent;
+      border-color: var(--border);
+    }
+    button:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+    button.primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: transparent;
+    }
+    button.ghost {
+      border-color: transparent;
+      color: var(--text-secondary);
+      padding: 6px 8px;
+    }
+    button.ghost:hover:not(:disabled) {
+      color: var(--text);
+      background: var(--surface-hover);
+    }
+    button.icon-btn {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-color: transparent;
+      color: var(--text-secondary);
+    }
+    button.icon-btn:hover:not(:disabled) {
+      color: var(--text);
+      background: var(--surface-hover);
+    }
+    button.danger-ghost:hover:not(:disabled) {
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    /* Main Workspace Layout */
+    main {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 24px 24px 64px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(380px, 0.95fr);
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      main { grid-template-columns: 1fr; padding: 16px; }
+    }
+
+    /* Collapsible Settings Bar */
+    .settings-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .settings-toggle {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 0;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .settings-toggle:hover { background: var(--surface-elevated); }
+    .settings-summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .settings-summary strong { color: var(--text); font-weight: 500; }
+    .settings-body {
+      display: none;
+      padding: 14px 16px 16px;
+      border-top: 1px solid var(--border);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .settings-bar.open .settings-body { display: grid; }
+    @media (max-width: 680px) {
+      .settings-body { grid-template-columns: 1fr; }
+    }
+
+    /* Section Header */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .count-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--surface-elevated);
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    /* Rule Accordion Cards */
+    .rules-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rule-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .rule-item.expanded {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+    .rule-item.disabled-rule {
+      opacity: 0.55;
+    }
+    .rule-summary {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .rule-summary:hover {
+      background: color-mix(in srgb, var(--surface-elevated) 55%, transparent);
+    }
+    .rule-index {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      width: 24px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .rule-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .rule-title {
+      font-weight: 500;
+      font-size: 13.5px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rule-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .action-tag {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+    }
+    .action-tag.destructive {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .rule-quick-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .chevron {
+      color: var(--text-muted);
+      transition: transform 0.18s ease;
+    }
+    .rule-item.expanded .chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      width: 32px;
+      height: 18px;
+      display: inline-block;
+      margin-right: 4px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--surface-hover);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      transition: 0.18s;
+      cursor: pointer;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 12px;
+      width: 12px;
+      left: 2px;
+      top: 2px;
+      background: var(--text-secondary);
+      border-radius: 50%;
+      transition: 0.18s;
+    }
+    .switch input:checked + .slider {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(14px);
+      background: #fff;
+    }
+
+    /* Expanded Rule Body */
+    .rule-body {
+      padding: 16px 16px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .field input, .field select { width: 100%; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* Condition Rows */
+    .cond-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cond-row {
+      display: grid;
+      grid-template-columns: 138px minmax(0, 1fr) 30px;
+      gap: 8px;
+      align-items: start;
+    }
+    @media (max-width: 640px) {
+      .cond-row { grid-template-columns: 1fr; }
+    }
+    .cond-name {
+      padding-top: 7px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .range-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .pill-select {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 6px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .pill {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.12s;
+    }
+    .pill:hover { background: var(--surface-hover); color: var(--text); }
+    .pill.active {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 500;
+    }
+
+    /* Token Popover Drawer */
+    .token-drawer {
+      display: none;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 8px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-top: 4px;
+    }
+    .token-drawer.open { display: flex; }
+    .token-btn {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .token-btn:hover { color: var(--text); border-color: var(--accent); }
+
+    /* Advanced Disclosure */
+    .adv-section {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    .adv-body {
+      display: none;
+      margin-top: 12px;
+      gap: 12px;
+      flex-direction: column;
+    }
+    .adv-section.open .adv-body { display: flex; }
+
+    /* Right Panel: Tabbed Inspector */
+    .inspector {
+      position: sticky;
+      top: 78px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .inspector-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .tab-group {
+      display: inline-flex;
+      background: var(--surface-elevated);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      border-radius: 6px;
+      color: var(--text-secondary);
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+    .status-dot-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+    .status-dot-wrap.ok { color: var(--success); background: var(--success-soft); }
+    .status-dot-wrap.err { color: var(--danger); background: var(--danger-soft); }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .inspector-pane { display: none; padding: 14px; }
+    .inspector-pane.active { display: block; }
+
+    .validation-list {
+      margin: 0 0 12px;
+      padding: 10px 12px 10px 26px;
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      border-radius: var(--radius-sm);
+      color: var(--danger);
+      font-size: 12.5px;
+    }
+    .code-wrap {
+      position: relative;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    pre.code-block {
+      margin: 0;
+      padding: 14px;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #e4e4e7;
+      overflow: auto;
+      max-height: 490px;
+      tab-size: 2;
+    }
+    .syn-key { color: var(--syn-key); }
+    .syn-str { color: var(--syn-str); }
+    .syn-num { color: var(--syn-num); }
+    .syn-bool { color: var(--syn-bool); }
+
+    .pane-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    /* CLI Toggle Pills */
+    .flag-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .flag-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+    .flag-pill.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+
+    /* Simulator Result */
+    .sim-result {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      font-size: 13px;
+    }
+    .sim-result.matched {
+      border-color: rgba(34, 197, 94, 0.35);
+      background: var(--success-soft);
+    }
+    .sim-arrow {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      word-break: break-all;
+    }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 20px;
+      width: 100%;
+      max-width: 560px;
+      box-shadow: var(--shadow);
+    }
+    .modal textarea {
+      width: 100%;
+      min-height: 200px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      margin: 12px 0;
+      resize: vertical;
+    }
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translate(-50%, 14px);
+      background: var(--text);
+      color: var(--bg);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: 999px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
+        </svg>
+      </div>
+      <span>Smart File Manager</span>
+      <span class="version-pill">Studio v2.0</span>
+    </div>
+    <div class="header-actions">
+      <select id="presetSelect" aria-label="Load preset" style="font-size: 13px; padding: 6px 10px;">
+        <option value="">Presets...</option>
+        <option value="downloads">Downloads Organizer</option>
+        <option value="photos">Photo Archiver</option>
+        <option value="cleanup">Duplicate &amp; Cleanup</option>
+        <option value="dev">Developer Workspace</option>
+      </select>
+      <button type="button" id="importBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Import
+      </button>
+      <button type="button" class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Workspace: Settings + Rules -->
+    <section>
+      <div class="settings-bar" id="settingsBar">
+        <button type="button" class="settings-toggle" id="settingsToggleBtn">
+          <span class="settings-summary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <strong>Global Settings</strong>
+            <span id="settingsSummaryText">rename on conflict · 3 ignored extensions</span>
+          </span>
+          <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="settings-body">
+          <label class="field">
+            <span class="field-label">Conflict Policy</span>
+            <select id="defaultOnConflict">
+              <option value="rename">rename (file_1.ext)</option>
+              <option value="skip">skip existing</option>
+              <option value="overwrite">overwrite</option>
+              <option value="keep_newer">keep newer</option>
+              <option value="keep_larger">keep larger</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Destination Base</span>
+            <input type="text" id="destBase" placeholder="Default: ~/" />
+          </label>
+          <label class="field">
+            <span class="field-label">Ignored Extensions</span>
+            <input type="text" id="ignoreExts" value=".crdownload, .part, .tmp" />
+          </label>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>
+          Rules
+          <span class="count-badge" id="ruleCountBadge">0</span>
+        </h2>
+        <button type="button" class="primary" id="addRuleBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Rule
+        </button>
+      </div>
+
+      <div id="rulesContainer" class="rules-stack"></div>
+    </section>
+
+    <!-- Right Workspace: Tabbed Inspector -->
+    <aside class="inspector">
+      <div class="inspector-tabs">
+        <div class="tab-group" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="json">rules.json</button>
+          <button type="button" class="tab-btn" data-tab="cli">CLI</button>
+          <button type="button" class="tab-btn" data-tab="sim">Simulator</button>
+        </div>
+        <span id="statusPill" class="status-dot-wrap ok"><span class="dot"></span>Valid</span>
+      </div>
+
+      <!-- Tab 1: JSON Output -->
+      <div class="inspector-pane active" id="pane-json">
+        <ul id="validationList" class="validation-list" style="display:none;"></ul>
+        <div class="code-wrap">
+          <pre id="jsonOutput" class="code-block"></pre>
+        </div>
+        <div class="pane-footer">
+          <button type="button" id="copyJsonBtn">Copy JSON</button>
+          <button type="button" class="primary" id="downloadJsonBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download rules.json
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 2: CLI Command -->
+      <div class="inspector-pane" id="pane-cli">
+        <div class="grid-2">
+          <label class="field">
+            <span class="field-label">Target Directory</span>
+            <input type="text" id="cliBaseDir" value="~/Downloads" />
+          </label>
+          <label class="field">
+            <span class="field-label">Config Path</span>
+            <input type="text" id="cliConfigFile" value="rules.json" />
+          </label>
+        </div>
+        <div class="flag-pills" id="cliFlagPills">
+          <span class="flag-pill active" data-flag="--dry-run">Dry run</span>
+          <span class="flag-pill" data-flag="--recursive">Recursive</span>
+          <span class="flag-pill" data-flag="--include-temp">Include temp</span>
+          <span class="flag-pill" data-flag="--watch 10">Watch (10s)</span>
+          <span class="flag-pill" data-flag="--json">JSON output</span>
+          <span class="flag-pill" data-flag="--report run.json">Save report</span>
+        </div>
+        <div class="code-wrap">
+          <pre id="cliOutput" class="code-block" style="white-space:pre-wrap; word-break:break-all; max-height:140px;"></pre>
+        </div>
+        <div class="pane-footer">
+          <button type="button" class="primary" id="copyCliBtn">Copy Command</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Live Rule Simulator -->
+      <div class="inspector-pane" id="pane-sim">
+        <div class="field" style="margin-bottom:12px;">
+          <span class="field-label">Sample Filename</span>
+          <input type="text" id="simName" value="Screenshot_2026-10-14.png" placeholder="e.g. report.pdf, IMG_001.jpg" />
+        </div>
+        <div class="grid-2">
+          <label class="field">
+            <span class="field-label">File Size (MB)</span>
+            <input type="number" id="simSize" value="2.4" min="0" step="0.1" />
+          </label>
+          <label class="field">
+            <span class="field-label">Modified Age (days)</span>
+            <input type="number" id="simAge" value="45" min="0" step="1" />
+          </label>
+        </div>
+        <div class="field" style="margin-top:12px;">
+          <span class="field-label">Origin URL (optional)</span>
+          <input type="text" id="simUrl" placeholder="https://example.com/file.pdf" />
+        </div>
+        <div id="simResult" class="sim-result"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Import Modal -->
+  <div class="modal-backdrop" id="importModal">
+    <div class="modal">
+      <div class="section-head" style="margin-bottom:8px;">
+        <h2>Import Configuration</h2>
+        <button type="button" class="icon-btn" id="closeModalBtn" aria-label="Close">✕</button>
+      </div>
+      <input type="file" id="importFileInput" accept=".json,application/json" style="width:100%;" />
+      <textarea id="importTextarea" placeholder="Or paste your rules.json here..."></textarea>
+      <div class="pane-footer" style="margin-top:0;">
+        <button type="button" id="cancelImportBtn">Cancel</button>
+        <button type="button" class="primary" id="confirmImportBtn">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CATEGORIES = [
+      "images", "documents", "spreadsheets", "presentations",
+      "videos", "audio", "archives", "code", "installers", "ebooks", "fonts", "other"
+    ];
+    const CAT_EXT = {
+      images: ["jpg","jpeg","png","gif","webp","svg","heic","bmp","tiff","avif"],
+      documents: ["pdf","doc","docx","txt","md","rtf","odt"],
+      spreadsheets: ["xls","xlsx","csv","ods"],
+      presentations: ["ppt","pptx","key","odp"],
+      videos: ["mp4","mkv","mov","avi","webm"],
+      audio: ["mp3","wav","flac","aac","ogg","m4a"],
+      archives: ["zip","tar","gz","7z","rar"],
+      code: ["py","js","ts","html","css","json","yaml","yml","go","rs","java","c","cpp","sh"],
+      installers: ["exe","msi","dmg","pkg","deb","rpm","iso","apk"],
+      ebooks: ["epub","mobi","azw3"],
+      fonts: ["ttf","otf","woff","woff2"]
+    };
+    const ACTIONS = ["move", "copy", "archive", "rename", "trash", "remove", "symlink"];
+    const ARCHIVE_FORMATS = ["zip", "tar", "tar.gz"];
+    const CONFLICT_POLICIES = ["rename", "skip", "overwrite", "keep_newer", "keep_larger"];
+    const DEST_TOKENS = ["{category}", "{mtime_year}", "{mtime_month}", "{year}", "{month}", "{extension_upper}", "{date}", "{parent}"];
+    const RENAME_TOKENS = ["{date}", "{mtime_date}", "{datetime}", "{name}", "{extension}", "{category}", "{sha256_8}"];
+
+    const FILTER_META = {
+      extension:     { label: "Extension",    type: "list",     placeholder: "pdf, docx" },
+      category:      { label: "Category",     type: "category" },
+      mime_type:     { label: "MIME Type",    type: "list",     placeholder: "image/*, application/pdf" },
+      name:          { label: "Filename",     type: "list",     placeholder: "Screenshot*, IMG_*" },
+      regex:         { label: "Regex",        type: "text",     placeholder: "^INV-\\d{4}\\.pdf$" },
+      size_mb:       { label: "Size (MB)",    type: "range",    gtPh: "Min (e.g. 50 or 500KB)", ltPh: "Max (e.g. 500)" },
+      age_days:      { label: "Age (days)",   type: "range",    gtPh: "Older than (days)",      ltPh: "Newer than (days)" },
+      created_days:  { label: "Created (d)",  type: "range",    gtPh: "Older than (days)",      ltPh: "Newer than (days)" },
+      url:           { label: "Origin URL",   type: "list",     placeholder: "github.com, example.com" },
+      contains_text: { label: "Text Inside",  type: "list",     placeholder: "invoice, confidential" },
+      is_empty:      { label: "Empty File",   type: "bool" },
+      is_hidden:     { label: "Hidden File",  type: "bool" },
+      duplicate:     { label: "Duplicate",    type: "bool" },
+    };
+
+    const PRESETS = {
+      downloads: {
+        defaults: { on_conflict: "rename" },
+        ignore_extensions: [".crdownload", ".part", ".tmp"],
+        rules: [
+          { name: "Organize photos by date", when: { category: ["images"] }, action: "move", dest: "Pictures/Organized/{mtime_year}/{mtime_month}" },
+          { name: "Sort documents", when: { category: ["documents", "spreadsheets", "presentations"] }, action: "move", dest: "Documents/{extension_upper}" },
+          { name: "Trash old installers", when: { category: ["installers"], age_days: { greater_than: 14 } }, action: "trash" },
+          { name: "Trash duplicate downloads", when: { duplicate: true }, action: "trash" }
+        ]
+      },
+      photos: {
+        defaults: { on_conflict: "keep_newer" },
+        ignore_extensions: [".crdownload", ".part", ".tmp"],
+        rules: [
+          { name: "Date-prefix camera photos", when: { name: ["IMG_*", "DSC_*"] }, action: "rename", format: "{mtime_date}_{name}.{extension}", continue: true },
+          { name: "Sort images by year & month", when: { category: ["images"] }, action: "move", dest: "Photos/{mtime_year}/{mtime_month}" },
+          { name: "Sort videos by year", when: { category: ["videos"] }, action: "move", dest: "Videos/{mtime_year}" }
+        ]
+      },
+      cleanup: {
+        defaults: { on_conflict: "rename" },
+        ignore_extensions: [".crdownload"],
+        rules: [
+          { name: "Archive old screenshots", when: { name: ["Screenshot*"], age_days: { greater_than: 30 } }, action: "archive", dest: "Archive/Screenshots", format: "tar.gz" },
+          { name: "Trash duplicate files", when: { duplicate: true }, action: "trash" },
+          { name: "Trash empty 0-byte files", when: { is_empty: true }, action: "trash" },
+          { name: "Remove old temp files", when: { extension: ["tmp", "bak", "log"], age_days: { greater_than: 7 } }, action: "remove" }
+        ]
+      },
+      dev: {
+        defaults: { on_conflict: "skip" },
+        ignore_extensions: [".crdownload", ".part", ".tmp"],
+        rules: [
+          { name: "Backup config files", when: { extension: ["json", "yaml", "yml", "toml"] }, action: "copy", dest: "Backups/Configs/{date}", continue: true },
+          { name: "Organize code snippets", when: { category: ["code"] }, action: "move", dest: "Workspace/Snippets/{extension_upper}" },
+          { name: "Archive large logs", when: { extension: ["log"], size_mb: { greater_than: 10 } }, action: "archive", dest: "Logs/Archive", format: "tar.gz" }
+        ]
+      }
+    };
+
+    let state = structuredClone(PRESETS.downloads);
+    let expandedIdx = 0;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function parseList(raw) {
+      return String(raw).split(",").map(s => s.trim()).filter(Boolean);
+    }
+
+    function highlightJson(jsonStr) {
+      const esc = jsonStr.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return esc.replace(
+        /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+        (match) => {
+          if (/^"/.test(match)) {
+            if (/:$/.test(match)) return `<span class="syn-key">${match.slice(0, -1)}</span>:`;
+            return `<span class="syn-str">${match}</span>`;
+          }
+          if (/true|false|null/.test(match)) return `<span class="syn-bool">${match}</span>`;
+          return `<span class="syn-num">${match}</span>`;
+        }
+      );
+    }
+
+    function buildCleanConfig() {
+      const out = {};
+      const defaultOC = document.getElementById("defaultOnConflict").value;
+      const destBase = document.getElementById("destBase").value.trim();
+      const defaults = {};
+      if (defaultOC && defaultOC !== "rename") defaults.on_conflict = defaultOC;
+      if (destBase) defaults.dest_base = destBase;
+      if (Object.keys(defaults).length) out.defaults = defaults;
+
+      const ignoreRaw = parseList(document.getElementById("ignoreExts").value);
+      const defaultIgnore = [".crdownload", ".part", ".tmp"];
+      if (JSON.stringify(ignoreRaw) !== JSON.stringify(defaultIgnore)) {
+        out.ignore_extensions = ignoreRaw;
+      }
+
+      document.getElementById("settingsSummaryText").textContent =
+        `${defaultOC} on conflict · ${ignoreRaw.length} ignored ext${ignoreRaw.length === 1 ? "" : "s"}${destBase ? ` · base ${destBase}` : ""}`;
+
+      out.rules = state.rules.map(r => {
+        const obj = {};
+        if (r.name && r.name.trim()) obj.name = r.name.trim();
+        if (r.enabled === false) obj.enabled = false;
+        const when = {};
+        for (const [k, v] of Object.entries(r.when || {})) {
+          if (v === undefined || v === null) continue;
+          const meta = FILTER_META[k];
+          if (!meta) { when[k] = v; continue; }
+          if (meta.type === "list" || meta.type === "category") {
+            const arr = Array.isArray(v) ? v.filter(Boolean) : parseList(v);
+            when[k] = arr.length === 1 ? arr[0] : arr;
+          } else if (meta.type === "range") {
+            const rng = {};
+            if (v.greater_than !== "" && v.greater_than !== undefined && v.greater_than !== null) {
+              const n = Number(v.greater_than);
+              rng.greater_than = !Number.isNaN(n) && String(v.greater_than).trim() !== "" ? n : String(v.greater_than).trim();
+            }
+            if (v.less_than !== "" && v.less_than !== undefined && v.less_than !== null) {
+              const n = Number(v.less_than);
+              rng.less_than = !Number.isNaN(n) && String(v.less_than).trim() !== "" ? n : String(v.less_than).trim();
+            }
+            when[k] = rng;
+          } else if (meta.type === "bool") {
+            when[k] = Boolean(v);
+          } else {
+            when[k] = String(v).trim();
+          }
+        }
+        obj.when = when;
+        obj.action = r.action;
+        if (["move", "copy", "archive", "symlink"].includes(r.action)) obj.dest = (r.dest || "").trim();
+        if (r.action === "rename") obj.format = (r.format || "").trim();
+        else if (r.action === "archive") obj.format = r.format || "zip";
+        if (r.on_conflict) obj.on_conflict = r.on_conflict;
+        if (r.continue) obj.continue = true;
+        return obj;
+      });
+      return out;
+    }
+
+    function validateConfig(cfg) {
+      const errors = [];
+      if (!Array.isArray(cfg.rules) || cfg.rules.length === 0) {
+        errors.push("Add at least one rule.");
+        return errors;
+      }
+      cfg.rules.forEach((r, idx) => {
+        const label = `Rule #${idx + 1}`;
+        const keys = Object.keys(r.when || {});
+        if (keys.length === 0) errors.push(`${label}: add at least one match condition.`);
+        for (const [k, v] of Object.entries(r.when || {})) {
+          if (Array.isArray(v) && v.length === 0) errors.push(`${label}: "${k}" cannot be empty.`);
+          else if (typeof v === "string" && !v.trim()) errors.push(`${label}: "${k}" cannot be empty.`);
+          else if (k === "regex" && typeof v === "string") {
+            try { new RegExp(v); } catch (e) { errors.push(`${label}: invalid regex (${e.message})`); }
+          } else if (typeof v === "object" && v !== null && !Array.isArray(v) && ["size_mb", "age_days", "created_days"].includes(k)) {
+            if (v.greater_than === undefined && v.less_than === undefined) errors.push(`${label}: "${k}" needs min and/or max.`);
+            if (typeof v.greater_than === "number" && typeof v.less_than === "number" && v.greater_than >= v.less_than) {
+              errors.push(`${label}: "${k}" min must be less than max.`);
+            }
+          }
+        }
+        if (["move", "copy", "archive", "symlink"].includes(r.action) && !r.dest) {
+          errors.push(`${label}: "${r.action}" requires a destination path.`);
+        }
+        if (r.action === "rename") {
+          if (!r.format) errors.push(`${label}: "rename" requires a filename format.`);
+          else if (r.format.includes("/") || r.format.includes("\\") || r.format.includes("..")) {
+            errors.push(`${label}: rename format cannot contain "/" or "..".`);
+          }
+        }
+      });
+      return errors;
+    }
+
+    function summarizeRule(rule) {
+      const conds = Object.entries(rule.when || {}).map(([k, v]) => {
+        if (Array.isArray(v)) return `${k}: ${v.join(", ")}`;
+        if (typeof v === "object" && v !== null) {
+          const parts = [];
+          if (v.greater_than !== "" && v.greater_than !== undefined) parts.push(`>${v.greater_than}`);
+          if (v.less_than !== "" && v.less_than !== undefined) parts.push(`<${v.less_than}`);
+          return `${k} ${parts.join(" & ")}`;
+        }
+        return `${k}: ${v}`;
+      });
+      return conds.length ? conds.join(" · ") : "No conditions yet";
+    }
+
+    function globToRegex(glob) {
+      const escaped = glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
+      return new RegExp(`^${escaped}$`, "i");
+    }
+
+    function classifyExt(ext) {
+      const e = ext.toLowerCase();
+      for (const [cat, list] of Object.entries(CAT_EXT)) {
+        if (list.includes(e)) return cat;
+      }
+      return "other";
+    }
+
+    function runSimulator(cfg) {
+      const name = document.getElementById("simName").value.trim();
+      const sizeMb = parseFloat(document.getElementById("simSize").value) || 0;
+      const ageDays = parseFloat(document.getElementById("simAge").value) || 0;
+      const url = document.getElementById("simUrl").value.trim().toLowerCase();
+      const el = document.getElementById("simResult");
+
+      if (!name) {
+        el.className = "sim-result";
+        el.innerHTML = `<span style="color:var(--text-muted)">Enter a filename above to test your rules.</span>`;
+        return;
+      }
+
+      const dot = name.lastIndexOf(".");
+      const stem = dot > 0 ? name.slice(0, dot) : name;
+      const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+      const cat = classifyExt(ext);
+      const today = new Date().toISOString().slice(0, 10);
+      const [yr, mo, dy] = today.split("-");
+
+      const matchesWhen = (when) => {
+        const entries = Object.entries(when || {});
+        if (!entries.length) return false;
+        return entries.every(([k, v]) => {
+          const arr = Array.isArray(v) ? v : [v];
+          if (k === "extension") return arr.some(x => String(x).replace(/^\./, "").toLowerCase() === ext);
+          if (k === "category") return arr.some(x => String(x).toLowerCase() === cat);
+          if (k === "name") return arr.some(p => globToRegex(String(p)).test(name));
+          if (k === "regex") return arr.some(p => { try { return new RegExp(p).test(name); } catch { return false; } });
+          if (k === "url") return Boolean(url) && arr.some(u => url.includes(String(u).toLowerCase()));
+          if (k === "size_mb") {
+            if (typeof v === "object") {
+              if (v.greater_than !== undefined && !(sizeMb > Number(v.greater_than))) return false;
+              if (v.less_than !== undefined && !(sizeMb < Number(v.less_than))) return false;
+              return true;
+            }
+            return sizeMb >= Number(v);
+          }
+          if (k === "age_days" || k === "created_days") {
+            if (typeof v === "object") {
+              if (v.greater_than !== undefined && !(ageDays > Number(v.greater_than))) return false;
+              if (v.less_than !== undefined && !(ageDays < Number(v.less_than))) return false;
+              return true;
+            }
+            return ageDays >= Number(v);
+          }
+          if (k === "is_empty") return (sizeMb === 0) === Boolean(v);
+          if (k === "is_hidden") return name.startsWith(".") === Boolean(v);
+          return false;
+        });
+      };
+
+      const renderTok = (tpl) => (tpl || "")
+        .replaceAll("{name}", stem)
+        .replaceAll("{extension}", ext)
+        .replaceAll("{extension_upper}", (ext || "NOEXT").toUpperCase())
+        .replaceAll("{category}", cat)
+        .replaceAll("{date}", today)
+        .replaceAll("{mtime_date}", today)
+        .replaceAll("{datetime}", `${today}_120000`)
+        .replaceAll("{year}", yr).replaceAll("{mtime_year}", yr)
+        .replaceAll("{month}", mo).replaceAll("{mtime_month}", mo)
+        .replaceAll("{day}", dy).replaceAll("{mtime_day}", dy)
+        .replaceAll("{parent}", "Downloads")
+        .replaceAll("{sha256_8}", "a1b2c3d4");
+
+      const idx = cfg.rules.findIndex(r => r.enabled !== false && matchesWhen(r.when));
+      if (idx === -1) {
+        el.className = "sim-result";
+        el.innerHTML = `<strong>No rule matched</strong><div style="color:var(--text-muted);margin-top:4px;">Detected category: <code>${cat}</code> · ext: <code>${ext || "none"}</code></div>`;
+        return;
+      }
+
+      const r = cfg.rules[idx];
+      let preview = "";
+      if (["move", "copy", "symlink"].includes(r.action)) preview = `${renderTok(r.dest)}/${name}`;
+      else if (r.action === "archive") preview = `${renderTok(r.dest)}/Archive_${today}.${r.format || "zip"}`;
+      else if (r.action === "rename") preview = renderTok(r.format);
+      else if (r.action === "trash") preview = "System Trash (reversible via --undo)";
+      else if (r.action === "remove") preview = "Permanently deleted";
+
+      el.className = "sim-result matched";
+      el.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <strong>Matched Rule #${idx + 1}${r.name ? `: ${r.name}` : ""}</strong>
+          <span class="action-tag">${r.action}</span>
+        </div>
+        <div class="sim-arrow">${name} → ${preview}</div>
+      `;
+    }
+
+    function updateOutputs() {
+      const cfg = buildCleanConfig();
+      const errors = validateConfig(cfg);
+      const pill = document.getElementById("statusPill");
+      const errList = document.getElementById("validationList");
+
+      if (errors.length === 0) {
+        pill.className = "status-dot-wrap ok";
+        pill.innerHTML = `<span class="dot"></span>Valid`;
+        errList.style.display = "none";
+      } else {
+        pill.className = "status-dot-wrap err";
+        pill.innerHTML = `<span class="dot"></span>${errors.length} issue${errors.length > 1 ? "s" : ""}`;
+        errList.style.display = "block";
+        errList.innerHTML = errors.map(e => `<li>${e}</li>`).join("");
+      }
+
+      const jsonText = JSON.stringify(cfg, null, 2);
+      document.getElementById("jsonOutput").innerHTML = highlightJson(jsonText);
+      document.getElementById("jsonOutput").dataset.raw = jsonText;
+
+      const baseDir = document.getElementById("cliBaseDir").value.trim() || "~/Downloads";
+      const cfgFile = document.getElementById("cliConfigFile").value.trim() || "rules.json";
+      const flags = Array.from(document.querySelectorAll("#cliFlagPills .flag-pill.active")).map(p => p.dataset.flag);
+      document.getElementById("cliOutput").textContent =
+        ["sfm", "--base-dir", baseDir, "--config", cfgFile, ...flags].join(" ");
+
+      runSimulator(cfg);
+    }
+
+    function renderCondition(ruleIdx, key, val) {
+      const meta = FILTER_META[key];
+      const row = document.createElement("div");
+      row.className = "cond-row";
+
+      const label = document.createElement("div");
+      label.className = "cond-name";
+      label.textContent = meta ? meta.label : key;
+      row.appendChild(label);
+
+      const inputWrap = document.createElement("div");
+
+      if (!meta) {
+        const inp = document.createElement("input");
+        inp.type = "text"; inp.style.width = "100%"; inp.value = JSON.stringify(val);
+        inp.onchange = () => { try { state.rules[ruleIdx].when[key] = JSON.parse(inp.value); } catch {} updateOutputs(); };
+        inputWrap.appendChild(inp);
+      } else if (meta.type === "list") {
+        const inp = document.createElement("input");
+        inp.type = "text"; inp.style.width = "100%"; inp.placeholder = meta.placeholder;
+        inp.value = Array.isArray(val) ? val.join(", ") : (val || "");
+        inp.oninput = () => { state.rules[ruleIdx].when[key] = parseList(inp.value); updateOutputs(); };
+        inputWrap.appendChild(inp);
+      } else if (meta.type === "text") {
+        const inp = document.createElement("input");
+        inp.type = "text"; inp.style.width = "100%"; inp.placeholder = meta.placeholder;
+        inp.value = val || "";
+        inp.oninput = () => { state.rules[ruleIdx].when[key] = inp.value; updateOutputs(); };
+        inputWrap.appendChild(inp);
+      } else if (meta.type === "category") {
+        const selected = new Set(Array.isArray(val) ? val : (val ? [val] : []));
+        const box = document.createElement("div");
+        box.className = "pill-select";
+        CATEGORIES.forEach(cat => {
+          const p = document.createElement("span");
+          p.className = "pill" + (selected.has(cat) ? " active" : "");
+          p.textContent = cat;
+          p.onclick = () => {
+            selected.has(cat) ? selected.delete(cat) : selected.add(cat);
+            state.rules[ruleIdx].when[key] = Array.from(selected);
+            p.classList.toggle("active");
+            updateOutputs();
+          };
+          box.appendChild(p);
+        });
+        inputWrap.appendChild(box);
+      } else if (meta.type === "range") {
+        const obj = (typeof val === "object" && val !== null) ? val : { greater_than: val ?? "" };
+        state.rules[ruleIdx].when[key] = obj;
+        const pair = document.createElement("div");
+        pair.className = "range-inputs";
+        const gt = document.createElement("input");
+        gt.type = "text"; gt.placeholder = meta.gtPh; gt.value = obj.greater_than ?? "";
+        gt.oninput = () => { obj.greater_than = gt.value; updateOutputs(); };
+        const lt = document.createElement("input");
+        lt.type = "text"; lt.placeholder = meta.ltPh; lt.value = obj.less_than ?? "";
+        lt.oninput = () => { obj.less_than = lt.value; updateOutputs(); };
+        pair.append(gt, lt);
+        inputWrap.appendChild(pair);
+      } else if (meta.type === "bool") {
+        const sel = document.createElement("select");
+        sel.style.width = "100%";
+        sel.innerHTML = `<option value="true">True</option><option value="false">False</option>`;
+        sel.value = String(Boolean(val));
+        sel.onchange = () => { state.rules[ruleIdx].when[key] = sel.value === "true"; updateOutputs(); };
+        inputWrap.appendChild(sel);
+      }
+
+      row.appendChild(inputWrap);
+
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "icon-btn danger-ghost";
+      rm.title = "Remove condition";
+      rm.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+      rm.onclick = () => { delete state.rules[ruleIdx].when[key]; renderRules(); };
+      row.appendChild(rm);
+      return row;
+    }
+
+    function renderRules() {
+      const container = document.getElementById("rulesContainer");
+      document.getElementById("ruleCountBadge").textContent = state.rules.length;
+      container.innerHTML = "";
+
+      if (state.rules.length === 0) {
+        container.innerHTML = `<div class="empty-state">No rules yet. Click <strong>Add Rule</strong> or choose a preset above.</div>`;
+        updateOutputs();
+        return;
+      }
+
+      if (expandedIdx >= state.rules.length) expandedIdx = state.rules.length - 1;
+
+      state.rules.forEach((rule, idx) => {
+        const isExpanded = idx === expandedIdx;
+        const item = document.createElement("div");
+        item.className = "rule-item" + (isExpanded ? " expanded" : "") + (rule.enabled === false ? " disabled-rule" : "");
+
+        // Summary Header (always visible, super clean)
+        const summary = document.createElement("div");
+        summary.className = "rule-summary";
+        summary.onclick = (e) => {
+          if (e.target.closest(".rule-quick-actions")) return;
+          expandedIdx = isExpanded ? -1 : idx;
+          renderRules();
+        };
+
+        const isDestructive = rule.action === "remove" || rule.action === "trash";
+        summary.innerHTML = `
+          <span class="rule-index">${String(idx + 1).padStart(2, "0")}</span>
+          <div class="rule-meta">
+            <div class="rule-title">${rule.name && rule.name.trim() ? rule.name : `Untitled Rule #${idx + 1}`}</div>
+            <div class="rule-subtitle">
+              <span class="action-tag${isDestructive ? " destructive" : ""}">${rule.action}</span>
+              <span>${summarizeRule(rule)}</span>
+            </div>
+          </div>
+        `;
+
+        const quick = document.createElement("div");
+        quick.className = "rule-quick-actions";
+
+        const sw = document.createElement("label");
+        sw.className = "switch";
+        sw.title = rule.enabled === false ? "Enable rule" : "Disable rule";
+        const swInp = document.createElement("input");
+        swInp.type = "checkbox";
+        swInp.checked = rule.enabled !== false;
+        swInp.onchange = () => { rule.enabled = swInp.checked; renderRules(); };
+        const sl = document.createElement("span");
+        sl.className = "slider";
+        sw.append(swInp, sl);
+        quick.appendChild(sw);
+
+        const mkIconBtn = (svg, title, cls, onClick, disabled = false) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "icon-btn " + cls; b.title = title; b.disabled = disabled;
+          b.innerHTML = svg; b.onclick = (e) => { e.stopPropagation(); onClick(); };
+          return b;
+        };
+
+        quick.appendChild(mkIconBtn(
+          `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>`,
+          "Move up", "", () => { [state.rules[idx - 1], state.rules[idx]] = [state.rules[idx], state.rules[idx - 1]]; expandedIdx = idx - 1; renderRules(); }, idx === 0
+        ));
+        quick.appendChild(mkIconBtn(
+          `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>`,
+          "Move down", "", () => { [state.rules[idx + 1], state.rules[idx]] = [state.rules[idx], state.rules[idx + 1]]; expandedIdx = idx + 1; renderRules(); }, idx === state.rules.length - 1
+        ));
+        quick.appendChild(mkIconBtn(
+          `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+          "Duplicate", "", () => { state.rules.splice(idx + 1, 0, structuredClone(rule)); expandedIdx = idx + 1; renderRules(); }
+        ));
+        quick.appendChild(mkIconBtn(
+          `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>`,
+          "Delete", "danger-ghost", () => { state.rules.splice(idx, 1); expandedIdx = Math.min(idx, state.rules.length - 1); renderRules(); }
+        ));
+
+        summary.appendChild(quick);
+        summary.insertAdjacentHTML("beforeend", `<svg class="chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>`);
+        item.appendChild(summary);
+
+        // Expanded Editor
+        if (isExpanded) {
+          const body = document.createElement("div");
+          body.className = "rule-body";
+
+          // Rule Name
+          const nameField = document.createElement("label");
+          nameField.className = "field";
+          nameField.innerHTML = `<span class="field-label">Rule Name</span>`;
+          const nameInp = document.createElement("input");
+          nameInp.type = "text";
+          nameInp.placeholder = "e.g., Archive old screenshots";
+          nameInp.value = rule.name || "";
+          nameInp.oninput = () => {
+            rule.name = nameInp.value;
+            summary.querySelector(".rule-title").textContent = nameInp.value.trim() || `Untitled Rule #${idx + 1}`;
+            updateOutputs();
+          };
+          nameField.appendChild(nameInp);
+          body.appendChild(nameField);
+
+          // Conditions
+          const condHeader = document.createElement("div");
+          condHeader.className = "field-label";
+          condHeader.innerHTML = `<span>Match Conditions (all must match)</span>`;
+          const addCond = document.createElement("select");
+          addCond.style.cssText = "width:auto; padding:4px 8px; font-size:12px;";
+          addCond.innerHTML = `<option value="">+ Add condition</option>` +
+            Object.entries(FILTER_META)
+              .filter(([k]) => !(k in (rule.when || {})))
+              .map(([k, m]) => `<option value="${k}">${m.label}</option>`)
+              .join("");
+          addCond.onchange = () => {
+            const k = addCond.value;
+            if (!k) return;
+            if (!rule.when) rule.when = {};
+            const t = FILTER_META[k].type;
+            rule.when[k] = t === "bool" ? true : (t === "range" ? { greater_than: "" } : (t === "category" ? ["documents"] : ""));
+            renderRules();
+          };
+          condHeader.appendChild(addCond);
+          body.appendChild(condHeader);
+
+          const condStack = document.createElement("div");
+          condStack.className = "cond-stack";
+          for (const [k, v] of Object.entries(rule.when || {})) {
+            condStack.appendChild(renderCondition(idx, k, v));
+          }
+          body.appendChild(condStack);
+
+          // Action Grid
+          const actGrid = document.createElement("div");
+          actGrid.className = "grid-2";
+
+          const actField = document.createElement("label");
+          actField.className = "field";
+          actField.innerHTML = `<span class="field-label">Action</span>`;
+          const actSel = document.createElement("select");
+          ACTIONS.forEach(a => { const o = document.createElement("option"); o.value = a; o.textContent = a; actSel.appendChild(o); });
+          actSel.value = rule.action || "move";
+          actSel.onchange = () => {
+            rule.action = actSel.value;
+            if (rule.action === "archive" && !ARCHIVE_FORMATS.includes(rule.format)) rule.format = "zip";
+            if (rule.action === "rename" && !rule.format) rule.format = "{date}_{name}.{extension}";
+            renderRules();
+          };
+          actField.appendChild(actSel);
+          actGrid.appendChild(actField);
+
+          if (["move", "copy", "archive", "symlink"].includes(rule.action)) {
+            const destField = document.createElement("div");
+            destField.className = "field";
+            const lbl = document.createElement("div");
+            lbl.className = "field-label";
+            lbl.innerHTML = `<span>Destination Path</span>`;
+            const tokToggle = document.createElement("button");
+            tokToggle.type = "button"; tokToggle.className = "ghost"; tokToggle.style.cssText = "padding:1px 6px;font-size:11.5px;";
+            tokToggle.textContent = "{ } Variables";
+            lbl.appendChild(tokToggle);
+            destField.appendChild(lbl);
+
+            const destInp = document.createElement("input");
+            destInp.type = "text"; destInp.placeholder = "e.g., Organized/{category}/{mtime_year}";
+            destInp.value = rule.dest || "";
+            destInp.oninput = () => { rule.dest = destInp.value; updateOutputs(); };
+            destField.appendChild(destInp);
+
+            const drawer = document.createElement("div");
+            drawer.className = "token-drawer";
+            DEST_TOKENS.forEach(tok => {
+              const b = document.createElement("button");
+              b.type = "button"; b.className = "token-btn"; b.textContent = tok;
+              b.onclick = () => {
+                destInp.value = (destInp.value ? destInp.value.replace(/\/$/, "") + "/" : "") + tok;
+                rule.dest = destInp.value;
+                updateOutputs();
+              };
+              drawer.appendChild(b);
+            });
+            tokToggle.onclick = () => drawer.classList.toggle("open");
+            destField.appendChild(drawer);
+            actGrid.appendChild(destField);
+          }
+
+          if (rule.action === "archive") {
+            const fmtField = document.createElement("label");
+            fmtField.className = "field";
+            fmtField.innerHTML = `<span class="field-label">Archive Format</span>`;
+            const fmtSel = document.createElement("select");
+            ARCHIVE_FORMATS.forEach(f => { const o = document.createElement("option"); o.value = f; o.textContent = f; fmtSel.appendChild(o); });
+            fmtSel.value = rule.format || "zip";
+            fmtSel.onchange = () => { rule.format = fmtSel.value; updateOutputs(); };
+            fmtField.appendChild(fmtSel);
+            actGrid.appendChild(fmtField);
+          }
+
+          if (rule.action === "rename") {
+            const fmtField = document.createElement("div");
+            fmtField.className = "field";
+            const lbl = document.createElement("div");
+            lbl.className = "field-label";
+            lbl.innerHTML = `<span>Filename Format</span>`;
+            const tokToggle = document.createElement("button");
+            tokToggle.type = "button"; tokToggle.className = "ghost"; tokToggle.style.cssText = "padding:1px 6px;font-size:11.5px;";
+            tokToggle.textContent = "{ } Variables";
+            lbl.appendChild(tokToggle);
+            fmtField.appendChild(lbl);
+
+            const fmtInp = document.createElement("input");
+            fmtInp.type = "text"; fmtInp.placeholder = "{date}_{name}.{extension}";
+            fmtInp.value = rule.format || "";
+            fmtInp.oninput = () => { rule.format = fmtInp.value; updateOutputs(); };
+            fmtField.appendChild(fmtInp);
+
+            const drawer = document.createElement("div");
+            drawer.className = "token-drawer";
+            RENAME_TOKENS.forEach(tok => {
+              const b = document.createElement("button");
+              b.type = "button"; b.className = "token-btn"; b.textContent = tok;
+              b.onclick = () => { fmtInp.value += tok; rule.format = fmtInp.value; updateOutputs(); };
+              drawer.appendChild(b);
+            });
+            tokToggle.onclick = () => drawer.classList.toggle("open");
+            fmtField.appendChild(drawer);
+            actGrid.appendChild(fmtField);
+          }
+
+          body.appendChild(actGrid);
+
+          // Progressive Disclosure: Advanced Options
+          const adv = document.createElement("div");
+          const hasAdv = Boolean(rule.on_conflict || rule.continue);
+          adv.className = "adv-section" + (hasAdv ? " open" : "");
+          const advBtn = document.createElement("button");
+          advBtn.type = "button"; advBtn.className = "ghost"; advBtn.style.cssText = "padding:2px 4px;font-size:12px;";
+          advBtn.textContent = "Advanced options (conflict policy, rule chaining)";
+          advBtn.onclick = () => adv.classList.toggle("open");
+          adv.appendChild(advBtn);
+
+          const advBody = document.createElement("div");
+          advBody.className = "adv-body";
+
+          if (["move", "copy", "rename", "symlink"].includes(rule.action)) {
+            const ocField = document.createElement("label");
+            ocField.className = "field";
+            ocField.innerHTML = `<span class="field-label">Conflict Policy Override</span>`;
+            const ocSel = document.createElement("select");
+            ocSel.innerHTML = `<option value="">Inherit global default</option>` +
+              CONFLICT_POLICIES.map(p => `<option value="${p}">${p}</option>`).join("");
+            ocSel.value = rule.on_conflict || "";
+            ocSel.onchange = () => { rule.on_conflict = ocSel.value || undefined; updateOutputs(); };
+            ocField.appendChild(ocSel);
+            advBody.appendChild(ocField);
+          }
+
+          const contLbl = document.createElement("label");
+          contLbl.style.cssText = "display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-secondary);cursor:pointer;";
+          const contChk = document.createElement("input");
+          contChk.type = "checkbox"; contChk.checked = Boolean(rule.continue);
+          contChk.onchange = () => { rule.continue = contChk.checked; updateOutputs(); };
+          contLbl.append(contChk, "Continue evaluating subsequent rules after this action");
+          advBody.appendChild(contLbl);
+
+          adv.appendChild(advBody);
+          body.appendChild(adv);
+          item.appendChild(body);
+        }
+
+        container.appendChild(item);
+      });
+
+      updateOutputs();
+    }
+
+    function loadStateFromJson(parsed) {
+      if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.rules)) {
+        throw new Error('JSON must be an object containing a "rules" array.');
+      }
+      document.getElementById("defaultOnConflict").value = (parsed.defaults && parsed.defaults.on_conflict) || "rename";
+      document.getElementById("destBase").value = (parsed.defaults && parsed.defaults.dest_base) || "";
+      document.getElementById("ignoreExts").value = Array.isArray(parsed.ignore_extensions)
+        ? parsed.ignore_extensions.join(", ")
+        : ".crdownload, .part, .tmp";
+      state = { rules: structuredClone(parsed.rules) };
+      expandedIdx = state.rules.length ? 0 : -1;
+      renderRules();
+    }
+
+    // Event Wiring
+    document.getElementById("settingsToggleBtn").onclick = () => {
+      document.getElementById("settingsBar").classList.toggle("open");
+    };
+    document.getElementById("addRuleBtn").onclick = () => {
+      state.rules.push({ name: "", when: { extension: ["pdf"] }, action: "move", dest: "Documents" });
+      expandedIdx = state.rules.length - 1;
+      renderRules();
+    };
+    document.getElementById("presetSelect").onchange = (e) => {
+      if (e.target.value && PRESETS[e.target.value]) {
+        loadStateFromJson(PRESETS[e.target.value]);
+        toast("Loaded preset");
+      }
+      e.target.value = "";
+    };
+    document.getElementById("themeBtn").onclick = () => {
+      const r = document.documentElement;
+      r.setAttribute("data-theme", r.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    };
+
+    // Inspector Tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".inspector-pane").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("pane-" + btn.dataset.tab).classList.add("active");
+      };
+    });
+
+    // CLI Flag Pills
+    document.querySelectorAll("#cliFlagPills .flag-pill").forEach(pill => {
+      pill.onclick = () => { pill.classList.toggle("active"); updateOutputs(); };
+    });
+
+    ["defaultOnConflict", "destBase", "ignoreExts", "cliBaseDir", "cliConfigFile",
+     "simName", "simSize", "simAge", "simUrl"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateOutputs);
+      document.getElementById(id).addEventListener("change", updateOutputs);
+    });
+
+    document.getElementById("copyJsonBtn").onclick = async () => {
+      await navigator.clipboard.writeText(document.getElementById("jsonOutput").dataset.raw || "");
+      toast("JSON copied to clipboard");
+    };
+    document.getElementById("copyCliBtn").onclick = async () => {
+      await navigator.clipboard.writeText(document.getElementById("cliOutput").textContent);
+      toast("CLI command copied");
+    };
+    document.getElementById("downloadJsonBtn").onclick = () => {
+      const text = document.getElementById("jsonOutput").dataset.raw || "";
+      const blob = new Blob([text + "\n"], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = document.getElementById("cliConfigFile").value.trim() || "rules.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("Downloaded " + a.download);
+    };
+
+    // Import Modal
+    const modal = document.getElementById("importModal");
+    document.getElementById("importBtn").onclick = () => modal.classList.add("open");
+    document.getElementById("closeModalBtn").onclick = () => modal.classList.remove("open");
+    document.getElementById("cancelImportBtn").onclick = () => modal.classList.remove("open");
+    modal.onclick = (e) => { if (e.target === modal) modal.classList.remove("open"); };
+    document.getElementById("importFileInput").onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => { document.getElementById("importTextarea").value = reader.result; };
+      reader.readAsText(f);
+    };
+    document.getElementById("confirmImportBtn").onclick = () => {
+      try {
+        loadStateFromJson(JSON.parse(document.getElementById("importTextarea").value));
+        modal.classList.remove("open");
+        toast("Configuration imported");
+      } catch (err) {
+        alert("Import failed: " + err.message);
+      }
+    };
+
+    renderRules();
+  </script>
+</body>
+</html>
