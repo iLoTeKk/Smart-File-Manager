@@ -713,7 +713,8 @@
         </svg>
       </div>
       <span>Smart File Manager</span>
-      <span class="version-pill">Studio v2.0</span>
+      <span class="version-pill">Studio v2.1</span>
+      <span id="liveModePill" class="status-dot-wrap ok" style="display:none;"><span class="dot"></span>Local Server</span>
     </div>
     <div class="header-actions">
       <select id="presetSelect" aria-label="Load preset" style="font-size: 13px; padding: 6px 10px;">
@@ -788,6 +789,7 @@
           <button type="button" class="tab-btn active" data-tab="json">rules.json</button>
           <button type="button" class="tab-btn" data-tab="cli">CLI</button>
           <button type="button" class="tab-btn" data-tab="sim">Simulator</button>
+          <button type="button" class="tab-btn" data-tab="live" id="liveTabBtn" style="display:none;">Live Run</button>
         </div>
         <span id="statusPill" class="status-dot-wrap ok"><span class="dot"></span>Valid</span>
       </div>
@@ -857,6 +859,32 @@
         </div>
         <div id="simResult" class="sim-result"></div>
       </div>
+
+      <!-- Tab 4: Live Local Server Mode (shown only when launched via `sfm ui`) -->
+      <div class="inspector-pane" id="pane-live">
+        <div class="field" style="margin-bottom:10px;">
+          <span class="field-label">Local Target Directory</span>
+          <input type="text" id="liveBaseDir" value="~/Downloads" />
+        </div>
+        <div class="flag-pills" style="margin-top:0;">
+          <span class="flag-pill" id="liveRecursivePill">Recursive</span>
+          <span class="flag-pill" id="livePrunePill">Prune empty dirs</span>
+          <span class="flag-pill" id="liveTempPill">Include temp</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <button type="button" id="livePreviewBtn">Preview (Dry Run)</button>
+          <button type="button" class="primary" id="liveExecuteBtn">Execute Now</button>
+          <button type="button" id="liveSaveBtn">Save rules.json</button>
+        </div>
+        <div id="liveResults" class="sim-result" style="max-height:220px; overflow:auto;">
+          <span style="color:var(--text-muted)">Click <strong>Preview (Dry Run)</strong> to scan your local folder safely.</span>
+        </div>
+        <div class="section-head" style="margin:14px 0 8px;">
+          <h2 style="font-size:13px;">Recent Runs (Undo History)</h2>
+          <button type="button" class="ghost" id="refreshHistBtn" style="font-size:12px;">Refresh</button>
+        </div>
+        <div id="liveHistory" style="display:flex; flex-direction:column; gap:6px; max-height:170px; overflow:auto;"></div>
+      </div>
     </aside>
   </main>
 
@@ -899,8 +927,8 @@
     const ACTIONS = ["move", "copy", "archive", "rename", "trash", "remove", "symlink"];
     const ARCHIVE_FORMATS = ["zip", "tar", "tar.gz"];
     const CONFLICT_POLICIES = ["rename", "skip", "overwrite", "keep_newer", "keep_larger"];
-    const DEST_TOKENS = ["{category}", "{mtime_year}", "{mtime_month}", "{year}", "{month}", "{extension_upper}", "{date}", "{parent}"];
-    const RENAME_TOKENS = ["{date}", "{mtime_date}", "{datetime}", "{name}", "{extension}", "{category}", "{sha256_8}"];
+    const DEST_TOKENS = ["{category}", "{exif_year}", "{exif_month}", "{mtime_year}", "{mtime_month}", "{year}", "{month}", "{extension_upper}", "{date}", "{parent}"];
+    const RENAME_TOKENS = ["{exif_date}", "{mtime_date}", "{date}", "{datetime}", "{name}", "{extension}", "{category}", "{sha256_8}"];
 
     const FILTER_META = {
       extension:     { label: "Extension",    type: "list",     placeholder: "pdf, docx" },
@@ -1544,16 +1572,43 @@
 
           // Progressive Disclosure: Advanced Options
           const adv = document.createElement("div");
-          const hasAdv = Boolean(rule.on_conflict || rule.continue);
+          const hasNot = Boolean(rule.when && rule.when.not && Object.keys(rule.when.not).length);
+          const hasAdv = Boolean(rule.on_conflict || rule.continue || hasNot);
           adv.className = "adv-section" + (hasAdv ? " open" : "");
           const advBtn = document.createElement("button");
           advBtn.type = "button"; advBtn.className = "ghost"; advBtn.style.cssText = "padding:2px 4px;font-size:12px;";
-          advBtn.textContent = "Advanced options (conflict policy, rule chaining)";
+          advBtn.textContent = "Advanced options (exclusions, conflict policy, rule chaining)";
           advBtn.onclick = () => adv.classList.toggle("open");
           adv.appendChild(advBtn);
 
           const advBody = document.createElement("div");
           advBody.className = "adv-body";
+
+          // Visual NOT exclusion input
+          const exclField = document.createElement("label");
+          exclField.className = "field";
+          exclField.innerHTML = `<span class="field-label">Exclude Filenames (<code>when.not.name</code>, comma-separated globs)</span>`;
+          const exclInp = document.createElement("input");
+          exclInp.type = "text";
+          exclInp.placeholder = "e.g., Screenshot*, IMPORTANT_*";
+          const curNotName = rule.when && rule.when.not ? rule.when.not.name : "";
+          exclInp.value = Array.isArray(curNotName) ? curNotName.join(", ") : (curNotName || "");
+          exclInp.oninput = () => {
+            const vals = parseList(exclInp.value);
+            if (!rule.when) rule.when = {};
+            if (vals.length === 0) {
+              if (rule.when.not) {
+                delete rule.when.not.name;
+                if (Object.keys(rule.when.not).length === 0) delete rule.when.not;
+              }
+            } else {
+              if (!rule.when.not || typeof rule.when.not !== "object") rule.when.not = {};
+              rule.when.not.name = vals.length === 1 ? vals[0] : vals;
+            }
+            updateOutputs();
+          };
+          exclField.appendChild(exclInp);
+          advBody.appendChild(exclField);
 
           if (["move", "copy", "rename", "symlink"].includes(rule.action)) {
             const ocField = document.createElement("label");
@@ -1687,6 +1742,121 @@
     };
 
     renderRules();
+
+    // Live Local Server Mode Integration (enabled automatically when served via `sfm ui`)
+    (function initLiveMode() {
+      const srv = window.__SFM_SERVER__;
+      if (!srv || !srv.enabled) return;
+
+      document.getElementById("liveModePill").style.display = "inline-flex";
+      document.getElementById("liveTabBtn").style.display = "inline-flex";
+      if (srv.defaultBaseDir) {
+        document.getElementById("liveBaseDir").value = srv.defaultBaseDir;
+        document.getElementById("cliBaseDir").value = srv.defaultBaseDir;
+      }
+      if (srv.defaultConfigPath) {
+        document.getElementById("cliConfigFile").value = srv.defaultConfigPath;
+      }
+
+      const apiHeaders = () => ({
+        "Content-Type": "application/json",
+        "X-SFM-Token": srv.token
+      });
+
+      ["liveRecursivePill", "livePrunePill", "liveTempPill"].forEach(id => {
+        document.getElementById(id).onclick = (e) => e.target.classList.toggle("active");
+      });
+
+      async function loadHistory() {
+        const box = document.getElementById("liveHistory");
+        try {
+          const res = await fetch("/api/history", { headers: apiHeaders() });
+          const data = await res.json();
+          const list = data.history || [];
+          if (!list.length) {
+            box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">No recorded runs yet.</div>`;
+            return;
+          }
+          box.innerHTML = "";
+          list.slice(0, 8).forEach(rec => {
+            const row = document.createElement("div");
+            row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-elevated);font-size:12px;";
+            row.innerHTML = `<div><strong>${rec.entry_count} op(s)</strong> · <span style="color:var(--text-muted)">${(rec.timestamp || "").slice(0, 19).replace("T", " ")}Z</span></div>`;
+            const undoBtn = document.createElement("button");
+            undoBtn.type = "button";
+            undoBtn.textContent = "Undo";
+            undoBtn.style.cssText = "padding:3px 9px;font-size:11.5px;";
+            undoBtn.onclick = async () => {
+              const r = await fetch("/api/undo", {
+                method: "POST",
+                headers: apiHeaders(),
+                body: JSON.stringify({ journal_path: rec.path })
+              });
+              const d = await r.json();
+              toast(r.ok ? `Restored ${d.succeeded} file(s)` : (d.error || "Undo failed"));
+              loadHistory();
+            };
+            row.appendChild(undoBtn);
+            box.appendChild(row);
+          });
+        } catch (err) {
+          box.innerHTML = `<div style="font-size:12px;color:var(--danger);">Failed to load history.</div>`;
+        }
+      }
+
+      async function triggerRun(endpoint) {
+        const cfg = buildCleanConfig();
+        const out = document.getElementById("liveResults");
+        out.className = "sim-result";
+        out.textContent = "Running...";
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: apiHeaders(),
+            body: JSON.stringify({
+              base_dir: document.getElementById("liveBaseDir").value.trim(),
+              config: cfg,
+              recursive: document.getElementById("liveRecursivePill").classList.contains("active"),
+              prune_empty: document.getElementById("livePrunePill").classList.contains("active"),
+              include_temp: document.getElementById("liveTempPill").classList.contains("active")
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            out.innerHTML = `<strong style="color:var(--danger)">${data.error || "Request failed"}</strong>`;
+            return;
+          }
+          const items = (data.results || []).slice(0, 40).map(r =>
+            `<div class="sim-arrow" style="margin-top:5px;">[${r.status.toUpperCase()}] ${r.message}</div>`
+          ).join("");
+          out.className = "sim-result matched";
+          out.innerHTML = `<strong>${data.dry_run ? "Preview" : "Executed"}:</strong> scanned ${data.scanned} · matched ${data.matched} · ${data.dry_run ? `planned ${data.dry_run_count}` : `succeeded ${data.succeeded}`} · failed ${data.failed}${items || '<div style="margin-top:6px;color:var(--text-muted);">No files matched your current rules.</div>'}`;
+          if (!data.dry_run) {
+            toast(`Done! ${data.succeeded} action(s) succeeded`);
+            loadHistory();
+          }
+        } catch (err) {
+          out.innerHTML = `<strong style="color:var(--danger)">Server error: ${err.message}</strong>`;
+        }
+      }
+
+      document.getElementById("livePreviewBtn").onclick = () => triggerRun("/api/preview");
+      document.getElementById("liveExecuteBtn").onclick = () => triggerRun("/api/execute");
+      document.getElementById("liveSaveBtn").onclick = async () => {
+        const res = await fetch("/api/save-config", {
+          method: "POST",
+          headers: apiHeaders(),
+          body: JSON.stringify({
+            path: document.getElementById("cliConfigFile").value.trim() || "rules.json",
+            config: buildCleanConfig()
+          })
+        });
+        const data = await res.json();
+        toast(res.ok ? `Saved to ${data.path}` : (data.error || "Save failed"));
+      };
+      document.getElementById("refreshHistBtn").onclick = loadHistory;
+      loadHistory();
+    })();
   </script>
 </body>
 </html>
