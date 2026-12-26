@@ -175,3 +175,41 @@ def scan_directory(
 
     files.sort()
     return files
+
+
+def prune_empty_dirs(
+    base_dir: str | Path,
+    *,
+    skip_dirs: Iterable[str | Path] | None = None,
+    dry_run: bool = False,
+) -> list[Path]:
+    """Remove empty subdirectories inside `base_dir` (bottom-up), never deleting `base_dir` itself."""
+    base = Path(base_dir).expanduser().resolve()
+    if not base.is_dir():
+        return []
+
+    resolved_skips: set[Path] = set()
+    if skip_dirs:
+        for d in skip_dirs:
+            if d is not None:
+                resolved_skips.add(Path(d).expanduser().resolve())
+
+    pruned: list[Path] = []
+    # Walk bottom-up so nested empty directories collapse cleanly
+    for root, _dirnames, _filenames in os.walk(base, topdown=False, followlinks=False):
+        current = Path(root).resolve()
+        if current == base:
+            continue
+        if _is_under_any(current, resolved_skips):
+            continue
+        try:
+            if not any(current.iterdir()):
+                if not dry_run:
+                    current.rmdir()
+                pruned.append(current)
+        except OSError as exc:
+            logger.debug("Could not prune directory %s: %s", current, exc)
+
+    pruned.sort()
+    return pruned
+
