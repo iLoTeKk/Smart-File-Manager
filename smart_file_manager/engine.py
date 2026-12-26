@@ -13,7 +13,7 @@ from smart_file_manager.actions import run_action
 from smart_file_manager.journal import save_journal
 from smart_file_manager.matchers import DuplicateTracker, FileContext, matches
 from smart_file_manager.models import ActionStatus, AppConfig, Rule, RunSummary
-from smart_file_manager.scanner import collect_destination_dirs, scan_directory
+from smart_file_manager.scanner import collect_destination_dirs, prune_empty_dirs, scan_directory
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +53,7 @@ def run_once(
     journal_path: Path | None = None,
     journal_dir: Path | None = None,
     trash_root: Path | None = None,
+    prune_empty: bool = False,
 ) -> RunSummary:
     """Execute a single scan-match-act pass over `base_dir`."""
     resolved_base = Path(base_dir).expanduser().resolve()
@@ -128,6 +129,13 @@ def run_once(
 
         if not matched_any:
             logger.debug("No matching rule for %s", file_path)
+
+    if prune_empty and recursive:
+        pruned = prune_empty_dirs(resolved_base, skip_dirs=skip_dirs, dry_run=dry_run)
+        summary.pruned_dirs.extend(pruned)
+        if pruned:
+            verb = "Would prune" if dry_run else "Pruned"
+            logger.info("%s %d empty director(ies)", verb, len(pruned))
 
     if not dry_run and record_journal:
         try:
