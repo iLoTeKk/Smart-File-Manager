@@ -117,6 +117,7 @@ class RunSummary:
     failed: int = 0
     dry_run_count: int = 0
     journal_path: Path | None = None
+    pruned_dirs: list[Path] = field(default_factory=list)
     results: list[ActionResult] = field(default_factory=list)
 
     def record(self, result: ActionResult) -> None:
@@ -147,4 +148,6 @@ class RunSummary:
         }
         if self.journal_path is not None:
             data["journal_path"] = str(self.journal_path)
+        if self.pruned_dirs:
+            data["pruned_dirs"] = [str(d) for d in self.pruned_dirs]
         return data
