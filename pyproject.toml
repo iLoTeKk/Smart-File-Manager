@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "smart-file-manager"
-version = "2.0.0"
+version = "2.1.0"
 description = "A zero-dependency, rule-based CLI file organization and automation tool with undo journaling and a visual HTML config builder."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -38,7 +38,7 @@ sfm = "smart_file_manager.cli:main"
 include = ["smart_file_manager*"]
 
 [tool.setuptools.package-data]
-smart_file_manager = ["assets/*.html"]
+smart_file_manager = ["assets/*.html", "py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
