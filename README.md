@@ -1,19 +1,28 @@
 # Smart File Manager
 
-A production-ready, zero-dependency, rule-based CLI file organization and automation tool built with Python — complete with **safe OS Trash**, **automatic undo journaling**, **SHA-256 duplicate detection**, **dynamic path templates**, **continuous watch mode**, and a **built-in interactive HTML Config Builder**.
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Typed: PEP 561](https://img.shields.io/badge/typing-strict%20PEP%20561-indigo.svg)](smart_file_manager/py.typed)
+
+A production-ready, zero-dependency, rule-based CLI file organization and automation tool built with Python — featuring a **live local Config Studio Web UI (`sfm ui`)**, **safe OS Trash**, **LIFO undo journaling**, **SHA-256 deduplication**, **magic-byte MIME & pure-Python EXIF date detection**, and **OS background scheduler generation**.
 
 ---
 
 ## Highlights
 
-- **Zero External Runtime Dependencies:** Runs on Python 3.10+ using only the standard library.
-- **Visual HTML Config Builder (`--config-builder`):** Build, import, validate, and export `rules.json` visually in any browser—no GUI toolkit required.
-- **Undo & Transaction Journaling (`--undo`):** Every real run records reversible operations (`move`, `rename`, `copy`, `trash`, `symlink`) in an XDG history journal and can be reversed cleanly in LIFO order.
-- **Safe OS Trash (`trash`):** Sends files to the system Trash (FreeDesktop.org XDG Trash with `.trashinfo` on Linux, `~/.Trash` on macOS) instead of irreversible deletion.
-- **Rich Matchers & Boolean Logic:** Match by `extension`, `category`, `mime_type`, `name`, `regex`, `size_mb`, `age_days`, `created_days`, `url`, `contains_text`, `is_empty`, `is_hidden`, `duplicate` (size pre-filtered SHA-256), plus `not` and `any` combinators.
-- **Dynamic Path & Rename Templates:** Organize files using `{category}`, `{mtime_year}`, `{mtime_month}`, `{extension_upper}`, `{date}`, `{datetime}`, `{parent}`, `{sha256_8}`, and more.
-- **Conflict Policies & Rule Chaining:** Configure `on_conflict` (`rename`, `skip`, `overwrite`, `keep_newer`, `keep_larger`), disable rules with `"enabled": false`, and chain rules with `"continue": true`.
-- **Production Safety:** Strict multi-error schema validation, streaming chunked text search (50 MiB & binary file guard), path traversal protection, case-insensitive filesystem rename handling, corrupted archive detection, atomic `.tar.gz` updates, and automatic destination-directory pruning.
+- **Zero External Runtime Dependencies:** Built 100% on the Python 3.10+ standard library.
+- **Live Config Studio Web UI (`sfm ui`):**
+  - Launches a zero-dependency local server (`127.0.0.1`, session-token protected) serving a modern Linear-inspired Config Studio.
+  - Visually build/import/validate rules, preview real local folder dry-runs, execute, save `rules.json`, and undo past runs directly from the browser.
+  - Also works completely offline as a standalone static HTML file (and auto-deploys to GitHub Pages).
+- **Modern Subcommand CLI + Backwards Compatibility:** Clean subcommands (`sfm run`, `sfm watch`, `sfm ui`, `sfm undo`, `sfm history`, `sfm validate`, `sfm init`, `sfm service`) while keeping legacy flat flags (`python3 cli.py --base-dir ... --config ...`) working seamlessly.
+- **Deep File Inspection:**
+  - **Magic-byte MIME sniffing** for PDF, PNG, JPEG, GIF, WebP, ZIP, GZIP, TAR, 7z, RAR, MP4/MOV, MKV, MP3, FLAC, WAV, OGG, SQLite, ELF, PE/EXE, WOFF/WOFF2.
+  - **Pure-Python EXIF capture-date parser** (`{exif_year}`, `{exif_month}`, `{exif_date}`) for JPEG/TIFF photos.
+  - **SHA-256 duplicate detection** with size pre-filtering (skips 0-byte sentinel files).
+- **Safety First:** Safe OS Trash (`trash`), automatic LIFO undo journaling (`sfm undo`), conflict policies (`rename`, `skip`, `overwrite`, `keep_newer`, `keep_larger`), `--prune-empty-dirs`, streaming 64 KiB text search with binary & 50 MiB guards, path traversal protection, and corrupted archive detection.
+- **Background Automation (`sfm service`):** Generates/installs `systemd` user timers (Linux), `launchd` agents (macOS), or Task Scheduler scripts (Windows).
 
 ---
 
@@ -25,42 +34,36 @@ pip install -e .
 
 # Or run directly without installing
 python3 -m smart_file_manager --help
-python3 cli.py --help
 ```
 
 ---
 
 ## Quick Start
 
-### 1. Generate a Config Visually (HTML Config Builder)
-Launch the bundled interactive Config Builder in your browser:
 ```bash
-sfm --config-builder
-```
-Or open [`smart_file_manager/assets/config_builder.html`](smart_file_manager/assets/config_builder.html) directly in any browser. You can pick from presets, import an existing `rules.json`, validate in real time, download your config, and copy the ready-to-run CLI command.
+# 1. Launch the interactive Local Config Studio Web UI
+sfm ui --base-dir ~/Downloads
 
-### 2. Or Generate a Starter Config via CLI
-```bash
-sfm --init rules.json
-```
+# 2. Or generate a starter config via CLI
+sfm init rules.json
 
-### 3. Preview with Dry-Run, Execute, and Undo if Needed
-```bash
-# Validate schema (great for CI/CD)
-sfm --config rules.json --validate-only
+# 3. Validate rules (ideal for CI/CD)
+sfm validate rules.json
 
-# Preview exact planned operations without touching disk
-sfm --base-dir ~/Downloads --config rules.json --dry-run
+# 4. Preview planned actions safely (no files touched)
+sfm run --base-dir ~/Downloads --config rules.json --recursive --dry-run
 
-# Execute and save a JSON audit report
-sfm --base-dir ~/Downloads --config rules.json --recursive --report run-report.json
+# 5. Execute and prune empty directories left behind
+sfm run --base-dir ~/Downloads --config rules.json --recursive --prune-empty-dirs --report run.json
 
-# Undo the last run (supports --dry-run!)
-sfm --undo --dry-run
-sfm --undo
+# 6. Inspect run history and undo the last run if needed
+sfm history
+sfm undo --dry-run
+sfm undo
 
-# Watch a folder continuously (polls every 10s with 2s settle time)
-sfm --base-dir ~/Downloads --config rules.json --watch 10
+# 7. Run continuously in watch mode or install as an OS background service
+sfm watch --base-dir ~/Downloads --config rules.json --interval 10
+sfm service --base-dir ~/Downloads --config rules.json --interval 15 --install
 ```
 
 ---
@@ -70,24 +73,24 @@ sfm --base-dir ~/Downloads --config rules.json --watch 10
 Top-level keys:
 - `rules` (**required**): Ordered list of rule objects.
 - `defaults` (optional): `{"on_conflict": "rename", "dest_base": "~/Organized"}`.
-- `ignore_extensions` (optional): List of in-progress extensions to skip (default: `[".crdownload", ".part", ".tmp"]`).
+- `ignore_extensions` (optional): In-progress extensions to skip (default: `[".crdownload", ".part", ".tmp"]`).
 
 ### Supported Matchers (`when`)
 
 | Filter | Accepted Values | Description |
 | :--- | :--- | :--- |
 | `extension` | String or list | Case-insensitive extension match (leading dot optional). |
-| `category` | String or list | High-level category: `images`, `documents`, `spreadsheets`, `presentations`, `videos`, `audio`, `archives`, `code`, `installers`, `ebooks`, `fonts`, `other`. |
-| `mime_type` | String or list | Wildcard MIME match (e.g., `"image/*"`, `"application/pdf"`). |
+| `category` | String or list | `images`, `documents`, `spreadsheets`, `presentations`, `videos`, `audio`, `archives`, `code`, `installers`, `ebooks`, `fonts`, `other` (with magic-byte fallback). |
+| `mime_type` | String or list | Wildcard MIME match using magic-byte inspection + extension fallback (e.g., `"image/*"`, `"application/pdf"`). |
 | `name` | String or list | Filename wildcard glob via `fnmatch` (e.g., `"Screenshot*"`). |
-| `regex` | String or list | Regular expression matched against filename. |
+| `regex` | String or list | Regular expression matched against filename (validated at load time). |
 | `size_mb` | Number, size string, or range | e.g., `500`, `"500KB"`, `"1.5GB"`, `{"greater_than": 10, "less_than": 500}`. |
 | `age_days` | Number or range | Days since last modification (`mtime`). |
 | `created_days` | Number or range | Days since creation (`birthtime`, falling back to `ctime`). |
 | `url` | String or list | Case-insensitive substring match on OS download origin URL. |
 | `contains_text` | String or list | Case-insensitive streamed text search (skips binary & >50 MiB files). |
-| `is_empty` | Boolean | Match 0-byte files (`true`/`false`). |
-| `is_hidden` | Boolean | Match dotfiles (`true`/`false`). |
+| `is_empty` | Boolean | Match 0-byte files. |
+| `is_hidden` | Boolean | Match dotfiles. |
 | `duplicate` | Boolean | Match exact SHA-256 content duplicates of earlier non-empty files. |
 | `not` | Condition object | Negates a nested `when` object. |
 | `any` | List of condition objects | Matches if any branch matches (logical OR). |
@@ -98,20 +101,14 @@ Top-level keys:
 | :--- | :--- | :--- |
 | `move` | Move file to `dest`. | `dest` (required), `on_conflict` |
 | `copy` | Copy file to `dest` (preserving metadata). | `dest` (required), `on_conflict` |
-| `archive` | Append to `Archive_<DD-Mon-YYYY>.<format>` in `dest` and remove original. | `dest` (required), `format`: `zip` (default), `tar`, `tar.gz` |
+| `archive` | Append to `Archive_<DD-Mon-YYYY>.<format>` in `dest` and remove original. | `dest` (required), `format`: `zip`, `tar`, `tar.gz` |
 | `rename` | Rename file in-place using dynamic format tokens. | `format` (required), `on_conflict` |
-| `trash` | Safely move file to OS Trash (reversible via `--undo`). | None |
+| `trash` | Safely move file to OS Trash (reversible via `sfm undo`). | None |
 | `remove` | Permanently delete the file. | None |
 | `symlink` | Create a symbolic link in `dest` pointing to the file. | `dest` (required), `on_conflict` |
 
-#### Rule Options
-- `name` / `description`: Optional metadata for logs and JSON reports.
-- `enabled`: `true` (default) or `false` to disable a rule temporarily.
-- `on_conflict`: `rename` (default), `skip`, `overwrite`, `keep_newer`, or `keep_larger`.
-- `continue`: `false` (default) or `true` to keep evaluating subsequent rules after this rule executes.
-
-#### Dynamic Template Tokens (`dest` and `rename.format`)
-`{name}`, `{extension}`, `{extension_upper}`, `{category}`, `{parent}`, `{date}`, `{datetime}`, `{year}`, `{month}`, `{day}`, `{mtime_date}`, `{mtime_year}`, `{mtime_month}`, `{mtime_day}`, `{sha256_8}`.
+#### Dynamic Template Tokens (`dest` & `rename.format`)
+`{name}`, `{extension}`, `{extension_upper}`, `{category}`, `{parent}`, `{date}`, `{datetime}`, `{year}`, `{month}`, `{day}`, `{mtime_date}`, `{mtime_year}`, `{mtime_month}`, `{mtime_day}`, `{exif_date}`, `{exif_year}`, `{exif_month}`, `{exif_day}`, `{sha256_8}`.
 
 ---
 
