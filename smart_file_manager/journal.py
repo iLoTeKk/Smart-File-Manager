@@ -1,4 +1,4 @@
-"""Transaction journaling and safe undo support for reversible file operations."""
+"""Transaction journaling, run history inspection, and safe LIFO undo support."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import shutil
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -78,6 +79,39 @@ def find_latest_journal(journal_dir: Path | None = None) -> Path | None:
         return None
     journals = sorted(directory.glob("run_*.json"))
     return journals[-1] if journals else None
+
+
+def list_journals(
+    journal_dir: Path | None = None,
+    *,
+    limit: int = 20,
+) -> list[dict[str, Any]]:
+    """Return metadata summaries of recent transaction journals (newest first)."""
+    directory = journal_dir if journal_dir is not None else default_journal_dir()
+    if not directory.is_dir():
+        return []
+
+    files = sorted(directory.glob("run_*.json"), reverse=True)[: max(0, limit)]
+    records: list[dict[str, Any]] = []
+    for jf in files:
+        try:
+            with open(jf, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            entries = data.get("entries", [])
+            counts = Counter(e.get("action", "unknown") for e in entries if isinstance(e, dict))
+            records.append(
+                {
+                    "id": jf.stem,
+                    "path": str(jf),
+                    "timestamp": data.get("timestamp", ""),
+                    "base_dir": data.get("base_dir", ""),
+                    "entry_count": len(entries),
+                    "actions": dict(counts),
+                }
+            )
+        except (OSError, json.JSONDecodeError):
+            continue
+    return records
 
 
 def undo_journal(journal_path: str | Path, *, dry_run: bool = False) -> RunSummary:
