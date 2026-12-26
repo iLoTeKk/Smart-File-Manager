@@ -2,6 +2,18 @@
 
 All notable changes to **Smart File Manager** are documented in this file.
 
+## [2.1.0] - 2026-12-26
+
+### Added
+- **Live Local Web UI Server (`sfm ui` / `sfm studio`):** Zero-dependency `127.0.0.1` HTTP server with per-session CSRF token authentication enabling live dry-run previews, direct execution, config saving, and one-click Undo History from Config Studio.
+- **Modern Subcommand CLI:** Added `run`, `watch`, `undo`, `history`, `validate`, `ui`/`studio`, `init`, and `service` subcommands while preserving full backwards compatibility with flat flags.
+- **Magic-Byte MIME Inspection:** Sniffs binary file headers for 25+ formats so misnamed or extensionless files are classified accurately.
+- **Pure-Python EXIF Capture Date Parser:** Extracts `DateTimeOriginal` from JPEG/TIFF headers for `{exif_year}`, `{exif_month}`, `{exif_day}`, and `{exif_date}` tokens.
+- **Empty Directory Pruning (`--prune-empty-dirs`):** Safely removes empty nested subdirectories left behind after recursive runs.
+- **OS Background Service Generator (`sfm service`):** Generates/installs Linux `systemd` timers, macOS `launchd` plists, and Windows Task Scheduler PowerShell scripts.
+- **Visual `not` Exclusion Support** in Config Studio HTML UI.
+- **DevOps & Typing Polish:** Added PEP 561 `py.typed`, Ruff/Mypy/build jobs in CI, and GitHub Pages auto-deploy workflow for Config Studio.
+
 ## [2.0.0] - 2026-12-22
 
 ### Added
